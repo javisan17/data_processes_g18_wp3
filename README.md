@@ -7,30 +7,22 @@ Andrea López Cerro, Ángela Martínez Carrasco, Mario Fernández Fernández, Pa
 
 ## Overview
 
-This repository contains the modular, end-to-end reproducible Data Science pipeline for **Work Package 3 (WP3)** of the *Data Processes* course project.
+This repository contains the end-to-end reproducible Data Science pipeline for **Work Package 3 (WP3)** of the *Data Processes* course project.
 
 At checkout, the system estimates the probability that an Olist marketplace order will arrive after its promised delivery date (within a `< 150 ms` production SLA) so Operations can route the highest-risk orders into **Playbook A** (a dynamic 3–5 day promise buffer, 24h seller dispatch alert, and proactive buyer communication) to protect cash freight refunds (`> 3 days late`, `R$ 120.9k` baseline) and marketplace ratings (`4.29★` on-time vs. `2.27★` late).
 
-Only source code, tests, dependency lockfiles, and the walkthrough notebook are versioned in Git. Raw Kaggle datasets, intermediate Parquet tables, serialized models, JSON reports, and 300 DPI figures are regenerated deterministically on your machine by following the steps below.
+Only source code, tests, dependency lockfiles, and the walkthrough notebook are versioned in Git. Raw Kaggle datasets, intermediate Parquet tables, serialized models, JSON reports, and figures are regenerated deterministically on your machine by following the steps below.
 
 ---
 
-## Full Reproduction Guide (From Scratch)
+## Reproduction Guide
 
 ### 1. Prerequisites
 
-Install **Git** and **[uv](https://docs.astral.sh/uv/)** (fast Python package & environment manager). You do **not** need to install Python 3.12 manually — `uv sync` downloads the pinned Python 3.12 runtime and exact locked dependencies from `uv.lock` automatically.
-
-- **Windows (PowerShell):**
-  ```powershell
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-  ```
-- **macOS / Linux:**
-  ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
-  ```
+Install **[Git](https://git-scm.com/install/)** and **[uv](https://docs.astral.sh/uv/)**. You do **not** need to install Python 3.12 manually — `uv sync` downloads the pinned Python 3.12 runtime and exact locked dependencies from `uv.lock` automatically.
 
 Verify `uv` is available:
+
 ```bash
 uv --version
 ```
@@ -67,8 +59,6 @@ data_processes_g18_wp3/
         └── product_category_name_translation.csv
 ```
 
-> **Tip:** Alternatively, you may place Kaggle's unopened `archive.zip` directly inside `data/raw/` without unzipping — `src/olist_wp3/data/loader.py` detects and reads it automatically if the unpacked CSVs are not found.
-
 ---
 
 ### 4. Install Exact Locked Dependencies
@@ -83,15 +73,16 @@ This creates an isolated `.venv/` with Python 3.12, installs the exact dependenc
 
 ---
 
-### 5. Re-run the Complete Pipeline (Phases 1 to 5 + Notebook)
+### 5. Re-run the end-to-end Pipeline
 
-Run a single command to rebuild every dataset, hypothesis test, model benchmark, business simulation, SHAP explanation, 300 DPI figure, and the walkthrough notebook:
+Run a single command to rebuild every dataset, hypothesis test, model benchmark, business simulation, SHAP explanation, figures, and the walkthrough notebook:
 
 ```bash
 uv run python run_pipeline.py
 ```
 
 - **Typical runtime:** ~5–8 minutes on a standard laptop CPU (most time is spent in Phase 3 training 5 candidate models + 10-month rolling CV + latency benchmarks).
+
 - **Run specific phases only** (optional):
   ```bash
   uv run python run_pipeline.py --phases 1 2
@@ -111,14 +102,14 @@ uv run python run_pipeline.py
 
 ### 6. Run Automated Data Quality & Anti-Leakage Tests
 
-After Phase 1 has generated `data/gold_orders_pit.parquet`, verify all WP2 data quality gates and the brute-force point-in-time anti-leakage oracle:
+Once Phase 1 creates `data/gold_orders_pit.parquet`, run the tests to check WP2 data quality and confirm there is no temporal leakage:
 
 ```bash
 uv run pytest -v
 ```
 
 Expected result: **`5 passed`**:
-1. `test_population_and_wp1_wp2_targets` — Reconciles exact WP1/WP2 counts (`96,470` delivered + `2,971` quarantined = `99,441`, `6,534` late, `4,664` refund-eligible totaling `R$ 120,869.13`).
+1. `test_population_and_wp1_wp2_targets` — Reconciles exact WP1/WP2 counts (`96470` delivered + `2971` quarantined = `99441`, `6534` late, `4664` refund-eligible totaling `R$ 120869.13`).
 2. `test_wp2_silver_quality_gates` — Verifies physical/spatial invariants and zero `NaN`/`inf` values across all 81 checkout features.
 3. `test_strict_checkout_feature_boundary` — Enforces zero overlap between checkout features and all 17 forbidden post-checkout columns (`order_approved_at`, `shipping_limit_date`, deliveries, reviews, targets).
 4. `test_signal_groups_partition_features` — Ensures the 12 SHAP signal groups cover every checkout feature exactly once.
@@ -130,10 +121,10 @@ Expected result: **`5 passed`**:
 
 Once `run_pipeline.py` finishes, the following folders are populated automatically:
 
-- `data/` — `gold_orders_pit.parquet` (`96,470 × 136`) and `silver_orders_unlabelled.parquet` (`2,971` quarantined orders).
+- `data/` — `gold_orders_pit.parquet` (`96470 × 136`) and `silver_orders_unlabelled.parquet` (`2971` quarantined orders).
 - `outputs/` — `phase1_gold_audit.json` through `phase5_explainability_and_mlops.json`, `monthly_regime_summary.csv`, `h1_nlp_audit_samples.csv`, out-of-sample prediction Parquet files, and `best_model_artifacts.joblib`.
-- `figures/` — 10 publication-ready 300 DPI PNG figures used in `TEAM-WP3.pdf`.
-- `notebooks/WP3_Olist_Late_Delivery.ipynb` — Interactive walkthrough notebook (launch with `uv run jupyter lab` or open in VS Code).
+- `figures/` — 10 publication-ready PNG figures.
+- `notebooks/WP3_Olist_Late_Delivery.ipynb` — Interactive walkthrough notebook.
 
 #### Reference Benchmarks (Verify Your Reproduction)
 
@@ -187,70 +178,3 @@ Estimates from one local run on a 4-core / 8-thread AMD laptop with 15 GB RAM (o
 | `/score_sklearn`, 4 workers | up to `147 req/s`; p95 above the SLA from 8 clients (`196 ms`), `727 ms` at 64 |
 
 Against the WP2 design load (0.4 scoring requests/s on average, bursts of up to 45 req/s at the Black Friday peak), one local worker on the fast path served ~1,200 req/s, and its single-client p95 (1.4 ms) fits the 10 ms inference budget of the WP2 latency breakdown; the sklearn path (19 ms) does not. Extrapolated monthly retraining on one year of orders (~18 min feature build + ~2 min fit) fits the nightly batch. These are local estimates: client and server share the same cores, and there is no network, load balancer or Redis in the path, so they do not replace the production p95 measured in shadow mode.
-
----
-
-## Modular Repository Structure
-
-```text
-data_processes_g18_wp3/
-├── pyproject.toml                           # uv package definition (olist_wp3, Python 3.12)
-├── uv.lock                                  # Locked dependency versions for exact reproducibility
-├── run_pipeline.py                          # Single CLI orchestrator (`--phases 1..5`)
-├── README.md                                # Reproduction guide & verified benchmarks
-├── .gitignore                               # Excludes .venv, raw CSVs, and regenerated outputs/figures
-├── src/
-│   └── olist_wp3/                           # Reusable modular Python package (SRP & DRY)
-│       ├── config.py                        # Central paths, split dates, business params, 81 features & SHAP groups
-│       ├── metrics.py                       # Shared ROC-AUC, PR-AUC, Brier, ECE, Top-k capture & PSI drift
-│       ├── plotting.py                      # Shared Team 18 palette & 300 DPI matplotlib styling
-│       ├── data/                            # Phase 1: CSV loader, WP2 Silver rules, O(N log N) PIT rolling features
-│       │   ├── loader.py
-│       │   ├── silver.py
-│       │   └── pit_features.py
-│       ├── hypotheses/                      # Phase 2: H1 (logit+SHAP+PT NLP), H3 (persistence), H4 (FE OLS)
-│       │   ├── h1_reviews.py
-│       │   ├── h3_persistence.py
-│       │   ├── h4_expectations.py
-│       │   └── plots.py
-│       ├── modeling/                        # Phase 3: 5 candidates, Platt/isotonic calibration, latency, 10m rolling CV
-│       │   ├── candidates.py
-│       │   ├── rolling_cv.py
-│       │   └── plots.py
-│       ├── business/                        # Phase 4: R$/1-2★ cost matrix, 4 policies, bootstrap CIs & sensitivity
-│       │   ├── economics.py
-│       │   └── plots.py
-│       ├── explainability/                  # Phase 5: 12-signal grouped SHAP, TP/TN/FN waterfalls, cold-start & PSI
-│       │   ├── shap_analysis.py
-│       │   └── plots.py
-│       └── scalability/                     # Optional: training-volume timing, FastAPI scoring service, load generator
-│           ├── training.py
-│           ├── serving.py
-│           ├── load.py
-│           └── plots.py
-├── scripts/                                 # Thin phase CLI runners (+ optional 06 scalability benchmark)
-│   ├── 01_build_gold_pit_dataset.py
-│   ├── 02_validate_hypotheses.py
-│   ├── 03_train_compare_models.py
-│   ├── 04_business_threshold.py
-│   ├── 05_explainability_errors.py
-│   ├── 06_scalability_benchmark.py         # Optional (uv sync --group bench)
-│   └── build_executive_notebook.py
-├── tests/
-│   └── test_pit_and_quality.py              # Automated WP2 quality gates & brute-force PIT oracle tests
-├── notebooks/
-│   └── WP3_Olist_Late_Delivery.ipynb        # Self-contained executive walkthrough notebook
-└── data/
-    └── raw/
-        └── .gitkeep                         # Place the 9 Olist Kaggle CSVs here
-```
-
----
-
-## Production Recommendation
-
-**DEPLOY (Phased Rollout):**
-1. Deploy Regularized Logistic Regression (`~0.01 ms` p95) ranking by Expected Refund Exposure (`P(late) × freight_value_brl`) inside WP1's rolling 10% Playbook A capacity cap.
-2. Execute a **2-week Shadow Mode** verifying Redis feature parity (`< 1%` fallback), followed by a **4-week randomized A/B pilot in WP4** to measure live checkout conversion elasticity (H4) and Playbook A resolution effectiveness (`α`).
-3. Enforce **monthly mature-label retraining** alongside WP2's automated **`PSI > 0.20` drift gate** (which fired in June 2018, two months ahead of Olist's August static promise cut).
-4. Re-evaluate the LightGBM challenger once WP2 external carrier/weather/routing feeds enter production.
