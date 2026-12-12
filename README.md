@@ -1,4 +1,4 @@
-# Predicting Late Deliveries at Checkout — Olist E-Commerce (WP3: Data Science)
+# Predicting Late Deliveries at Checkout — Olist E-Commerce (WP3: Data Science y WP4: Exploitation)
 
 **Team 18** — Master in Data Science, Universidad Politécnica de Madrid (UPM)  
 Andrea López Cerro, Ángela Martínez Carrasco, Mario Fernández Fernández, Pablo Bolaños Martínez, Javier Sánchez Mayoral
